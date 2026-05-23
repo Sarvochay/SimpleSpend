@@ -1,0 +1,19 @@
+{
+  "name": "simplespend",
+  "version": "1.0.0",
+  "description": "Simple, Smart Expense & Savings Tracker",
+  "main": "run_app.py",
+  "scripts": {
+    "start": "python run_app.py"
+  },
+  "keywords": [
+    "finance",
+    "tracker",
+    "expense",
+    "savings"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}

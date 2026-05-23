@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimpleSpend — Dashboard</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Top Header -->
+    <header class="nav-header">
+        <div class="nav-logo">
+            <i class="fa-solid fa-wallet grad-text"></i> <span class="grad-text">SimpleSpend</span>
+        </div>
+        <div class="nav-actions">
+            <span id="userNameBadge" class="user-badge"><i class="fa-regular fa-user"></i> Loading Profile...</span>
+            <button id="downloadPdfBtn" class="btn-premium">
+                <i class="fa-solid fa-file-pdf"></i> Download Report
+            </button>
+            <button id="logoutBtn" class="btn-secondary" style="padding: 0.5rem 1rem;">
+                <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+            </button>
+        </div>
+    </header>
+
+    <!-- Tab Navigation Bar -->
+    <nav class="tab-bar">
+        <button class="tab-btn active" data-tab="tab-overview">
+            <i class="fa-solid fa-list-check"></i> Overview & Expenses
+        </button>
+        <button class="tab-btn" data-tab="tab-analytics">
+            <i class="fa-solid fa-chart-line"></i> Charts & Forecasts
+        </button>
+        <button class="tab-btn" data-tab="tab-scanner">
+            <i class="fa-solid fa-compass-drafting"></i> Tools & Calculator
+        </button>
+    </nav>
+
+    <!-- Spending Security Alert Card Banner (Global alert visible across all tabs if active) -->
+    <div style="max-width: 1300px; margin: 1.5rem auto 0 auto; padding: 0 1.5rem;">
+        <div id="anomalyBanner" class="glass-panel anomaly-card" style="display: none; position: relative;">
+            <button onclick="document.getElementById('anomalyBanner').style.display='none';" style="position: absolute; right: 1rem; top: 1rem; background:transparent; border:none; color: #b45309; cursor:pointer;">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="anomaly-header">
+                <i class="fa-solid fa-triangle-exclamation"></i> Spending Alert
+            </div>
+            <div id="anomalyBannerReason" class="anomaly-reason">
+                We noticed some unusual spending. Review details in the ledger.
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 1: OVERVIEW & EXPENSES ==================== -->
+    <div id="tab-overview" class="tab-content active">
+        <!-- Key Metrics Summary Block -->
+        <div class="metrics-row" style="margin-bottom: 1.5rem;">
+            <div class="glass-panel metric-card">
+                <div class="metric-header">Total Spent</div>
+                <div id="mtdSpendVal" class="metric-value">₹0.00</div>
+                <div class="metric-sub">Spent this month so far</div>
+            </div>
+            <div class="glass-panel metric-card magenta">
+                <div class="metric-header">Expected Expenses</div>
+                <div id="predictedSpendVal" class="metric-value">₹0.00</div>
+                <div class="metric-sub">Projected spend for this month</div>
+            </div>
+            <div id="overspendCard" class="glass-panel metric-card warning">
+                <div class="metric-header">Overspending Risk</div>
+                <div id="overspendProbVal" class="metric-value">0%</div>
+                <div class="metric-sub">Risk of going over budget</div>
+            </div>
+            <div class="glass-panel metric-card success">
+                <div class="metric-header">Expected Savings</div>
+                <div id="projectedSavingsVal" class="metric-value">₹0.00</div>
+                <div class="metric-sub">Projected savings left by month-end</div>
+            </div>
+        </div>
+
+        <!-- Grouped Ledger and Budgets -->
+        <div class="tab-grid-2col">
+            <!-- Expense Ledger Table List -->
+            <div class="glass-panel">
+                <div class="modal-header" style="margin-bottom: 0.75rem;">
+                    <h3><i class="fa-solid fa-list-ul grad-text"></i> Transaction Ledger</h3>
+                    <button id="addExpenseBtn" class="btn-premium" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-plus"></i> Add Expense
+                    </button>
+                </div>
+                
+                <!-- Category filtering bar -->
+                <div id="categoryFilterBar" class="filter-bar">
+                    <button class="filter-chip active" data-category="All">All Categories</button>
+                    <button class="filter-chip" data-category="Food">Food</button>
+                    <button class="filter-chip" data-category="Transport">Transport</button>
+                    <button class="filter-chip" data-category="Shopping">Shopping</button>
+                    <button class="filter-chip" data-category="Entertainment">Entertainment</button>
+                    <button class="filter-chip" data-category="Utilities">Utilities</button>
+                    <button class="filter-chip" data-category="Others">Others</button>
+                </div>
+
+                <div class="ledger-table-container">
+                    <table class="ledger-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Merchant</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                                <th style="text-align: right;">Delete</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledgerTableBody">
+                            <!-- Rows injected via JS -->
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--text-dim); padding: 2rem;">
+                                    <i class="fa-solid fa-spinner fa-spin" style="font-size: 1.5rem; margin-bottom: 0.5rem; display: block;"></i> Loading transaction log...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Smart Budgets Cap Progress Widgets -->
+            <div class="glass-panel" style="height: fit-content;">
+                <div class="modal-header" style="margin-bottom: 0.75rem;">
+                    <h3><i class="fa-solid fa-shield-halved grad-text"></i> Category Budgets</h3>
+                    <button id="setBudgetsBtn" class="btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                        <i class="fa-solid fa-sliders"></i> Set Budget
+                    </button>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.25rem;">Compare your spent amounts against custom category targets.</p>
+                
+                <div id="budgetProgressList" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <!-- Budget bars injected via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 2: CHARTS & FORECASTS ==================== -->
+    <div id="tab-analytics" class="tab-content">
+        <div class="tab-grid-2col">
+            <!-- Spend Forecast Chart Card -->
+            <div class="glass-panel">
+                <div class="modal-header" style="margin-bottom: 0.25rem;">
+                    <h3><i class="fa-solid fa-chart-line grad-text"></i> Spending Forecast Chart</h3>
+                    <span id="savingsForecastLabel" style="font-size: 0.85rem; font-weight: 600; color: var(--color-success);">Expected Savings: ₹50,000</span>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.25rem;">Blue line is your actual spend; dashed line is your projected path to the end of the month.</p>
+                
+                <div class="chart-container">
+                    <svg id="forecastSvg" class="chart-svg" viewBox="0 0 600 200" preserveAspectRatio="none">
+                        <!-- SVG grid/plots injected via JS -->
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Daily Activity Tracker Heatmap Grid Card -->
+            <div class="glass-panel">
+                <div class="modal-header" style="margin-bottom: 0.25rem;">
+                    <h3><i class="fa-solid fa-calendar-days grad-text"></i> Daily Tracker Calendar</h3>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Daily spending map. Hover over blocks for details. Green cells are ₹0 spend days (Saving Streaks)! 🔥</p>
+                
+                <div class="heatmap-container">
+                    <div id="heatmapGrid" class="heatmap-grid">
+                        <!-- Cell grids injected dynamically via JS -->
+                    </div>
+                </div>
+                
+                <div class="heatmap-legend">
+                    <span>Streaks 🔥</span>
+                    <div class="legend-box intensity-streak"></div>
+                    <span>No Spend</span>
+                    <div class="legend-box" style="background: #252525; border: 1px solid rgba(255,255,255,0.01);"></div>
+                    <div class="legend-box intensity-low"></div>
+                    <div class="legend-box intensity-medium"></div>
+                    <div class="legend-box intensity-high"></div>
+                    <div class="legend-box intensity-max"></div>
+                    <span>High Spend</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TAB 3: TOOLS & CALCULATOR ==================== -->
+    <div id="tab-scanner" class="tab-content">
+        <div class="tab-grid-2col">
+            <!-- Mock Receipt Scanner Panel Card -->
+            <div class="glass-panel">
+                <h3><i class="fa-solid fa-qrcode grad-text"></i> Receipt Scanner</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">Drop a receipt image here to auto-fill transaction details.</p>
+                
+                <div id="dropZone" class="scanner-zone">
+                    <div class="scanner-beam"></div>
+                    <div class="scanner-icon">
+                        <i class="fa-solid fa-expand"></i>
+                    </div>
+                    <h4 style="font-family: var(--font-outfit); margin-bottom: 0.2rem;">Drop receipt here</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-dim);">or click to browse files</p>
+                    <input type="file" id="scannerFile" style="display: none;" accept="image/*">
+                </div>
+
+                <div id="scanOverlay" class="glass-panel anomaly-card" style="display: none; padding: 0.8rem; margin-top: 1rem; border-color: var(--color-success); background: #e6f4ea; color: #137333;">
+                    <div style="font-weight: 600; font-size: 0.85rem;">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Reading Receipt Details...
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; color: #137333;">Scanning text, fetching merchant details, and logging items...</div>
+                </div>
+            </div>
+
+            <!-- Animated Wealth Growth Simulator Card -->
+            <div class="glass-panel">
+                <h3><i class="fa-solid fa-chart-line grad-text"></i> Savings Calculator</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">See how much you can save in 1 year and 5 years by setting a daily goal.</p>
+                
+                <div class="simulator-slider-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 0.85rem; color: var(--text-muted);">Daily Savings Goal</span>
+                        <div id="sliderAmountText" class="slider-val">₹200</div>
+                    </div>
+                    <input type="range" id="savingsSlider" class="range-premium" min="0" max="1000" step="50" value="200">
+                </div>
+
+                <div class="sim-results">
+                    <div class="sim-box">
+                        <div class="sim-box-title">1-Year Savings (8% Return)</div>
+                        <div id="sim1YrValue" class="sim-box-val">₹75,920</div>
+                    </div>
+                    <div class="sim-box">
+                        <div class="sim-box-title">5-Year Savings (12% Return)</div>
+                        <div id="sim5YrValue" class="sim-box-val">₹5,23,540</div>
+                    </div>
+                </div>
+
+                <div class="sim-investments">
+                    <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">Suggested Investment Options</h4>
+                    <div id="investmentSuggestionsContainer">
+                        <!-- Dynamic cards injected via JS based on slider value -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Modal 1: Add Expense Modal -->
+    <div id="expenseModal" class="modal">
+        <div class="glass-panel modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-receipt grad-text"></i> Log Expense</h3>
+                <button id="closeExpenseModal" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <form id="expenseForm">
+                <div class="auth-form-group">
+                    <label for="expMerchant">Merchant Name</label>
+                    <input type="text" id="expMerchant" class="input-premium" placeholder="e.g. Amazon, Starbucks" required>
+                </div>
+                <div class="auth-form-group">
+                    <label for="expAmount">Amount (₹)</label>
+                    <input type="number" id="expAmount" class="input-premium" placeholder="0.00" min="0.01" step="0.01" required>
+                </div>
+                <div class="auth-form-group">
+                    <label for="expCategory">Category</label>
+                    <select id="expCategory" class="input-premium" required>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Others">Others</option>
+                    </select>
+                </div>
+                <div class="auth-form-group">
+                    <label for="expDate">Date and Time</label>
+                    <input type="datetime-local" id="expDate" class="input-premium" required>
+                </div>
+                <button type="submit" class="btn-premium" style="width: 100%; margin-top: 0.5rem;">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Expense
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Adjust Budgets Modal -->
+    <div id="budgetModal" class="modal">
+        <div class="glass-panel modal-content">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-sliders grad-text"></i> Set Category Budget</h3>
+                <button id="closeBudgetModal" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <form id="budgetForm">
+                <div class="auth-form-group">
+                    <label for="budCategory">Category</label>
+                    <select id="budCategory" class="input-premium" required>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Others">Others</option>
+                    </select>
+                </div>
+                <div class="auth-form-group">
+                    <label for="budLimit">Monthly Budget Limit (₹)</label>
+                    <input type="number" id="budLimit" class="input-premium" placeholder="e.g. 5000" min="100" required>
+                </div>
+                <button type="submit" class="btn-premium" style="width: 100%; margin-top: 0.5rem;">
+                    <i class="fa-solid fa-shield-check"></i> Set Budget Limit
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script Integrations -->
+    <script src="js/config.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

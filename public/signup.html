@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimpleSpend — Create Account</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="glass-panel auth-card">
+            <div class="auth-header">
+                <div class="nav-logo" style="margin-bottom: 0.25rem;">
+                    <i class="fa-solid fa-wallet grad-text"></i> <span class="grad-text">SimpleSpend</span>
+                </div>
+                <p class="auth-subtitle" style="font-size: 0.85rem; color: var(--text-muted);">Simple, Smart Expense Tracker</p>
+            </div>
+            
+            <div id="alertBox" class="glass-panel anomaly-card" style="display: none; padding: 0.8rem; margin-bottom: 1.2rem; font-size: 0.85rem;">
+                <div id="alertTitle" style="font-weight: 600;">Alert</div>
+                <div id="alertMsg" style="margin-top: 0.25rem;">Details.</div>
+            </div>
+
+            <form id="signupForm">
+                <div class="auth-form-group">
+                    <label for="name"><i class="fa-regular fa-user"></i> Full Name</label>
+                    <input type="text" id="name" class="input-premium" placeholder="John Doe" required>
+                </div>
+
+                <div class="auth-form-group">
+                    <label for="email"><i class="fa-regular fa-envelope"></i> Email Address</label>
+                    <input type="email" id="email" class="input-premium" placeholder="john@example.com" required>
+                </div>
+                
+                <div class="auth-form-group">
+                    <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
+                    <input type="password" id="password" class="input-premium" placeholder="••••••••" required>
+                </div>
+
+                <div class="auth-form-group">
+                    <label for="income"><i class="fa-solid fa-indian-rupee-sign"></i> Monthly Income (₹)</label>
+                    <input type="number" id="income" class="input-premium" placeholder="50000" min="1000" value="50000" required>
+                </div>
+                
+                <button type="submit" class="btn-premium" style="width: 100%; margin-top: 0.5rem;">
+                    <i class="fa-solid fa-user-plus"></i> Sign Up
+                </button>
+            </form>
+            
+            <div class="auth-footer">
+                Already have an account? <a href="index.html">Sign In</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Configuration -->
+    <script src="js/config.js"></script>
+    <script>
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const income = document.getElementById('income').value;
+            
+            const alertBox = document.getElementById('alertBox');
+            const alertTitle = document.getElementById('alertTitle');
+            const alertMsg = document.getElementById('alertMsg');
+            
+            alertBox.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${window.API_BASE_URL || 'http://localhost:8080'}/api/signup`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password, monthly_income: parseFloat(income) })
+                });
+                
+                const data = await response.json();
+                if (response.ok) {
+                    alertBox.style.background = '#e6f4ea';
+                    alertBox.style.borderColor = '#a7f3d0';
+                    alertBox.style.color = '#137333';
+                    alertTitle.innerHTML = '<i class="fa-solid fa-circle-check"></i> Success';
+                    alertMsg.textContent = 'Account created successfully. Redirecting to sign in...';
+                    alertBox.style.display = 'block';
+                    
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                } else {
+                    alertBox.style.background = '#fef2f2';
+                    alertBox.style.borderColor = '#fca5a5';
+                    alertBox.style.color = '#991b1b';
+                    alertTitle.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Error';
+                    alertMsg.textContent = data.error || 'Failed to create account.';
+                    alertBox.style.display = 'block';
+                }
+            } catch (err) {
+                alertBox.style.background = '#fef2f2';
+                alertBox.style.borderColor = '#fca5a5';
+                alertBox.style.color = '#991b1b';
+                alertTitle.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Error';
+                alertMsg.textContent = 'Server offline. Try again.';
+                alertBox.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
